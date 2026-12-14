@@ -1,0 +1,45 @@
+project:
+  name: neural-pulse-engine
+  version: "0.1.0"
+
+data:
+  window_size: 64
+  step_size: 1
+  n_features: 8
+
+features:
+  rolling_windows: [10, 30, 60]
+  use_lags: true
+  n_lags: 8
+  normalize: true
+
+anomaly:
+  isolation_forest:
+    n_estimators: 300
+    contamination: 0.03
+    random_state: 42
+  autoencoder:
+    latent_dim: 32
+    hidden_dims: [128, 64, 32]
+    lr: 0.0005
+    epochs: 60
+    batch_size: 128
+  ensemble:
+    weights:
+      isolation_forest: 0.35
+      autoencoder: 0.65
+    threshold_quantile: 0.97
+
+forecast:
+  adaptive_esm:
+    alpha: 0.25
+  online_regressor:
+    learning_rate: 0.005
+    l2: 0.001
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+
+logging:
+  level: WARNING

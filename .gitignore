@@ -1,0 +1,51 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model artifacts & data (keep samples only)
+models/*.pt
+models/*.joblib
+data/raw/
+data/processed/
+!data/samples/
+
+# Logs & local config
+*.log
+.env
+.env.*
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Testing / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# OS
+Thumbs.db
