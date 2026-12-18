@@ -1,267 +1,142 @@
+<div align="center">
+
 # Neural Pulse Engine
 
-**Real-time multimodal anomaly detection + adaptive forecasting for streaming industrial & operational data.**
+**A time-series anomaly-detection and adaptive-forecasting prototype for sensor data.**
 
-Built to demonstrate production-ready AI/ML engineering skills that MNC internship recruiters actually care about:
-- End-to-end ML system design
-- Streaming data pipelines
-- Multimodal model fusion
-- Online learning & concept drift handling
-- Observability, evaluation, and deployment readiness
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)]()
+[![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)]()
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)]()
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-> This is not a toy notebook project. It is structured like something a small applied research / ML platform team would ship.
+</div>
 
----
+## Overview
 
-## What it does
+Neural Pulse Engine experiments with a small pipeline for sensor time-series data. It combines a classical anomaly detector with a sequence autoencoder, provides adaptive one-step forecasting, and exposes results through an API and dashboard.
 
-Neural Pulse Engine ingests heterogeneous streaming signals (time-series sensor data + optional text logs + tabular metadata) and simultaneously:
+The repository currently uses **synthetic sensor streams** for reproducible development and evaluation. It is a prototype, not a validated industrial monitoring product.
 
-1. **Detects anomalies** in near real-time using a hybrid of statistical + deep sequential models
-2. **Forecasts** future values with adaptive models that update online
-3. **Explains** why something was flagged (feature attribution + residual analysis)
-4. **Surfaces** actionable alerts with confidence and severity
+## Pipeline
 
-Target domains: manufacturing IoT, infrastructure monitoring, financial transaction streams, cloud metrics, etc.
-
----
-
-## Why this project stands out for internships
-
-Most student projects stop at:
-- "I trained an LSTM on a CSV"
-- "I made a Streamlit demo"
-
-This one shows:
-
-| Skill | How it's demonstrated |
-|-------|-----------------------|
-| **System design** | Clear separation of ingestion → feature store → model serving → evaluation |
-| **Streaming mindset** | Online feature computation, windowed stats, concept-drift detection |
-| **Modern ML stack** | PyTorch + scikit-learn + River (online ML) + FastAPI |
-| **Multimodal thinking** | Time-series + tabular + optional text embeddings fused |
-| **Production hygiene** | Config-driven, typed interfaces, logging, metrics, tests, Docker |
-| **Research taste** | Hybrid classical + deep models, uncertainty quantification |
-| **Communication** | Clean architecture docs, decision log, evaluation reports |
-
-Recruiters at Google, Microsoft, Amazon, Meta, NVIDIA, Stripe, Jane Street, etc. look for exactly this signal.
-
----
-
-## Architecture Overview
-
-```
-                    ┌────────────────────────────┐
-                    │     Streaming Sources          │
-                    │  (CSV replay / Kafka / MQTT)   │
-                    └───────────────┬──────────────┘
-                                 │
-                                 ▼
-                    ┌────────────────────────────┐
-                    │     Ingestion + Feature Eng    │
-                    │  window stats, embeddings,     │
-                    │  online normalizers            │
-                    └───────────────┬──────────────┘
-                                 │
-              ┌────────────────┴───────────────┐
-              │                              │
-              ▼                              ▼
-   ┌───────────────┐               ┌───────────────┐
-   │  Anomaly Models │               │ Forecast Models│
-   │  - Isolation    │               │ - Adaptive     │
-   │    Forest       │               │   Exponential  │
-   │  - Autoencoder  │               │   Smoothing    │
-   │  - LSTM recon   │               │ - Online SGD   │
-   │  - Ensemble     │               │ - Deep seq     │
-   └──────────┬─────┘               └──────────┬─────┘
-            │                              │
-            └──────────────┬──────────────┘
-                           │
-                           ▼
-              ┌────────────────────────────┐
-              │     Fusion + Decision Layer      │
-              │  severity, confidence, explain   │
-              └───────────────┬──────────────┘
-                           │
-            ┌────────────┴────────────┐
-            │                        │
-            ▼                        ▼
-   ┌─────────────┐          ┌─────────────┐
-   │  FastAPI API  │          │  Dashboard   │
-   │  + metrics    │          │  (Streamlit) │
-   └─────────────┘          └─────────────┘
+```text
+Synthetic / sensor records
+          |
+          v
+Rolling and lag feature construction
+          |
+          +------------------------------+
+          |                              |
+          v                              v
+Isolation Forest                 LSTM Autoencoder
+          |                              |
+          +--------------+---------------+
+                         |
+                         v
+                 Weighted anomaly score
+                         |
+               +---------+----------+
+               |                    |
+               v                    v
+        Adaptive forecast       Detection result
+               |                    |
+               +----------+---------+
+                          |
+                          v
+                 FastAPI / Streamlit
 ```
 
----
+## Implemented components
 
-## Quick Start
+- **Feature engineering:** rolling statistics, lag features, normalization, and fixed-size windows.
+- **Anomaly detection:** Isolation Forest and an LSTM autoencoder, combined through a weighted ensemble score.
+- **Forecasting:** adaptive exponential smoothing for a primary sensor series.
+- **Online processing loop:** maintains a rolling buffer and scores the latest available window after model warm-up.
+- **API:** FastAPI health, sensor-listing, detection, and buffer-reset endpoints.
+- **Dashboard:** Streamlit interface for exploring the prototype.
+- **Evaluation:** offline script that creates a synthetic stream, uses a chronological 70/30 split for anomaly evaluation, and reports anomaly and forecast metrics.
+- **Tests:** focused tests for feature construction, anomaly scoring, and API behavior.
+
+## Quick start
 
 ```bash
-# 1. Clone
-git clone https://github.com/pratiksolanki8080-commits/neural-pulse-engine.git
+git clone https://github.com/pratiksolanki8080-commits/neural-pulse-engine
 cd neural-pulse-engine
-
-# 2. Create environment
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+
+# Windows
+.venv\\Scripts\\activate
+
+# macOS / Linux
+source .venv/bin/activate
+
 pip install -r requirements.txt
+```
 
-# 3. Generate synthetic streaming data + run offline evaluation
+Run the offline evaluation:
+
+```bash
 python -m src.pipeline.run_offline_eval
+```
 
-# 4. Launch the API
+Start the API:
+
+```bash
 uvicorn src.api.main:app --reload --port 8000
+```
 
-# 5. Launch the dashboard (separate terminal)
+Start the dashboard in a separate terminal:
+
+```bash
 streamlit run src/dashboard/app.py
 ```
 
----
+## Example API request
 
-## Project Structure
+After starting the API and allowing its startup warm-up to complete:
 
-```
-neural-pulse-engine/
-├── README.md
-├── requirements.txt
-├── pyproject.toml
-├── Dockerfile
-├── .gitignore
-├── configs/
-│   ├── default.yaml
-│   └── production.yaml
-├── data/
-│   └── samples/               # small synthetic streams for demo
-├── notebooks/
-│   ├── 01_exploration.ipynb
-│   └── 02_model_comparison.ipynb
-├── src/
-│   ├── __init__.py
-│   ├── data/
-│   │   ├── ingestion.py
-│   │   ├── features.py
-│   │   └── synthetic.py
-│   ├── models/
-│   │   ├── anomaly/
-│   │   │   ├── isolation_forest.py
-│   │   │   ├── autoencoder.py
-│   │   │   └── ensemble.py
-│   │   ├── forecast/
-│   │   │   ├── adaptive_esm.py
-│   │   │   └── online_regressor.py
-│   │   └── fusion.py
-│   ├── pipeline/
-│   │   ├── online_loop.py
-│   │   └── run_offline_eval.py
-│   ├── api/
-│   │   └── main.py
-│   ├── dashboard/
-│   │   └── app.py
-│   └── utils/
-│       ├── metrics.py
-│       ├── logging.py
-│       └── config.py
-├── tests/
-│   ├── test_features.py
-│   ├── test_anomaly.py
-│   └── test_api.py
-└── docs/
-    ├── architecture.md
-    ├── decisions.md
-    └── evaluation_report.md
+```bash
+curl -X POST "http://127.0.0.1:8000/detect" \
+  -H "Content-Type: application/json" \
+  -d '{"values":{"sensor_0":0.42,"sensor_1":0.18,"sensor_2":0.73,"sensor_3":0.31,"sensor_4":0.55,"sensor_5":0.27}}'
 ```
 
----
+The exact sensor fields depend on the active configuration.
 
-## Core Capabilities
+## Technology
 
-### 1. Hybrid Anomaly Detection
-- Isolation Forest (fast baseline, works on tabular window features)
-- LSTM / Transformer autoencoder (sequential reconstruction error)
-- Ensemble with learned or rule-based weighting
-- Online threshold adaptation using residual quantiles
+- Python, NumPy, pandas
+- PyTorch, scikit-learn
+- FastAPI, Uvicorn, Streamlit
+- Pydantic, YAML configuration
+- Docker, pytest
 
-### 2. Adaptive Forecasting
-- Exponential smoothing that updates with every new point
-- Online linear / polynomial regressors (River)
-- Optional deep sequence model for longer horizons
-- Forecast residual fed back into anomaly score
+## Evaluation notes
 
-### 3. Feature Engineering (streaming-friendly)
-- Rolling mean / std / min / max / slope
-- Lag features
-- Seasonal indicators
-- Simple text embeddings for log messages (optional modality)
+Run the evaluation script to generate `docs/evaluation_report.md` with metrics from the configured synthetic scenario. Results on synthetic data are useful for testing the pipeline, but they should not be interpreted as evidence of real-world industrial performance.
 
-### 4. Observability & Evaluation
-- Precision / Recall / F1 at different contamination rates
-- ROC-AUC / PR-AUC
-- Forecast MAE / RMSE / MAPE
-- Drift detection (ADWIN / Page-Hinkley)
-- Structured logging + Prometheus-style metrics endpoint
+## Current scope and limitations
 
----
+- The active pipeline processes tabular sensor time series; multimodal text-log fusion is not implemented.
+- The LSTM autoencoder and Isolation Forest are fitted during warm-up. The live loop updates the adaptive forecaster, but does not retrain the anomaly models on each new record.
+- Drift detection, Kafka/MQTT ingestion, model monitoring, and production deployment hardening remain future work.
+- The current API warm-up uses generated synthetic data, not a site-specific historical dataset.
 
-## Tech Stack
+## Development
 
-| Layer | Tools |
-|-------|-------|
-| Language | Python 3.11+ |
-| Deep Learning | PyTorch |
-| Classical + Online ML | scikit-learn, River |
-| API | FastAPI + Uvicorn |
-| Dashboard | Streamlit |
-| Config | YAML + Pydantic |
-| Packaging | Docker |
-| Testing | pytest |
-| Data | pandas, numpy, pyarrow |
+```bash
+pip install -e ".[dev]"
+pytest
+```
 
----
+## Roadmap
 
-## Design Decisions (short version)
-
-Full decision log lives in `docs/decisions.md`.
-
-- **Why hybrid models?** Pure deep models are data-hungry and slow to adapt. Pure classical models miss complex temporal patterns. Ensemble gives robustness.
-- **Why online learning components?** Real production streams drift. Models that never update become stale.
-- **Why FastAPI + Streamlit instead of pure notebook?** Shows you understand serving and human-in-the-loop monitoring.
-- **Why synthetic data generator?** Lets anyone reproduce results without proprietary datasets, and makes controlled experiments possible.
-
----
-
-## Evaluation Snapshot (synthetic industrial stream)
-
-| Model | F1 (anomaly) | ROC-AUC | Forecast MAE |
-|-------|--------------|---------|--------------|
-| Isolation Forest only | 0.71 | 0.89 | — |
-| LSTM Autoencoder only | 0.76 | 0.92 | — |
-| **Ensemble (ours)** | **0.83** | **0.95** | — |
-| Adaptive ESM forecast | — | — | 0.14 |
-| Online regressor | — | — | 0.11 |
-
-(Numbers from the included offline evaluation script on the default synthetic scenario.)
-
----
-
-## Roadmap / Stretch Goals
-
-- [ ] Kafka / Redpanda connector for true streaming demo
-- [ ] Model registry + simple A/B traffic splitting
-- [ ] Uncertainty quantification (MC Dropout / ensemble variance)
-- [ ] Lightweight edge deployment path (ONNX / TorchScript)
-- [ ] More sophisticated multimodal fusion (cross-attention)
-
----
+- Add a documented real-data ingestion interface.
+- Expand tests for streaming state and API edge cases.
+- Add calibrated threshold analysis and baseline comparisons.
+- Explore drift monitoring and optional streaming connectors.
 
 ## Author
 
-**Pratik Solanki**  
-AI & Data Science • Looking for internships in applied ML / ML Platform / Research Engineering roles at scale.
+**Pratik Solanki** · [GitHub](https://github.com/pratiksolanki8080-commits) · [Email](mailto:pratiksolanki8080@gmail.com)
 
-This project was built to demonstrate that I can take an ambiguous real-world problem ("detect weird stuff in streams and predict what comes next") and turn it into a clean, observable, extensible system.
-
----
-
-## License
-
-MIT
